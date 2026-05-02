@@ -1,0 +1,45 @@
+! Sample sanitized Cisco ASA running config
+! All real IPs/hostnames replaced with placeholders
+! Intentionally contains audit findings for demonstration
+
+ASA Version 9.14(1)
+
+hostname ASA-SAMPLE
+
+interface GigabitEthernet0/0
+ nameif outside
+ security-level 0
+ ip address 203.0.113.1 255.255.255.252
+!
+interface GigabitEthernet0/1
+ nameif inside
+ security-level 100
+ ip address 10.10.0.1 255.255.255.0
+!
+interface GigabitEthernet0/2
+ nameif dmz
+ security-level 50
+ ip address 172.16.0.1 255.255.255.0
+
+! --- FINDING: permit ip any any — HIGH ---
+access-list OUTSIDE_IN extended permit ip any any
+
+! --- FINDING: permit any source — MEDIUM ---
+access-list OUTSIDE_IN extended permit tcp any host 10.10.0.10 eq 443 log
+
+! --- FINDING: no logging keyword — MEDIUM ---
+access-list OUTSIDE_IN extended permit tcp 10.0.0.0 255.0.0.0 host 172.16.0.5 eq 80
+
+! --- FINDING: permit any to any on different ACL — HIGH ---
+access-list INSIDE_OUT extended permit ip any any log
+
+access-list INSIDE_OUT extended permit tcp 10.10.0.0 255.255.255.0 any eq 443 log
+access-list INSIDE_OUT extended permit tcp 10.10.0.0 255.255.255.0 any eq 80 log
+access-list INSIDE_OUT extended deny ip any any log
+
+! --- FINDING: permit any source to specific dest, no log — MEDIUM ---
+access-list DMZ_OUT extended permit tcp any host 10.10.0.20 eq 3389
+
+access-group OUTSIDE_IN in interface outside
+access-group INSIDE_OUT in interface inside
+access-group DMZ_OUT in interface dmz
